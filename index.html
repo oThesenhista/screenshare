@@ -9,8 +9,9 @@
   body { margin: 0; font-family: system-ui; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
   .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); }
   select, button, input { padding: 8px 12px; border-radius: 4px; border: none; background: #334155; color: white; }
-  button { background: #3b82f6; cursor: pointer; font-weight: bold; }
-  button:hover { background: #2563eb; }
+  button { background: #3b82f6; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+  button:hover { filter: brightness(0.9); }
+  input { cursor: pointer; }
   video { width: 100vw; height: 100vh; object-fit: contain; background: black; }
 </style>
 </head>
@@ -28,7 +29,7 @@
     <option value="15">15 FPS</option>
   </select>
   <button id="start">Transmitir</button>
-  <input type="text" id="link" readonly style="width: 300px;" onclick="this.select()">
+  <input type="text" id="link" readonly style="width: 300px;" title="Clique para copiar">
 </div>
 
 <video id="video" autoplay playsinline controls></video>
@@ -37,47 +38,74 @@
 const urlParams = new URLSearchParams(location.search);
 const hostId = urlParams.get('host');
 const isHost = !hostId;
-let localStream;
+let localStream = null;
+let activeCalls = [];
 
-const peer = new Peer({
-  config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
-});
+const peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+const startBtn = document.getElementById('start');
+const linkInput = document.getElementById('link');
+const videoElement = document.getElementById('video');
 
-if (!isHost) {
-  document.getElementById('hostControls').style.display = 'none';
-}
+if (!isHost) document.getElementById('hostControls').style.display = 'none';
+
+linkInput.onclick = async () => {
+  linkInput.select();
+  await navigator.clipboard.writeText(linkInput.value);
+};
 
 peer.on('open', (id) => {
-  if (isHost) {
-    document.getElementById('link').value = `${location.origin}${location.pathname}?host=${id}`;
-  } else {
-    peer.connect(hostId);
-  }
+  if (isHost) linkInput.value = `${location.origin}${location.pathname}?host=${id}`;
+  else peer.connect(hostId);
 });
 
 if (isHost) {
-  peer.on('connection', (conn) => {
+  const stopTransmission = () => {
     if (localStream) {
-      peer.call(conn.peer, localStream);
+      localStream.getTracks().forEach(track => track.stop());
+      localStream = null;
     }
+    activeCalls.forEach(call => call.close());
+    activeCalls = [];
+    videoElement.srcObject = null;
+    startBtn.textContent = 'Transmitir';
+    startBtn.style.background = '#3b82f6';
+  };
+
+  peer.on('connection', (conn) => {
+    if (localStream) activeCalls.push(peer.call(conn.peer, localStream));
   });
 
-  document.getElementById('start').onclick = async () => {
+  startBtn.onclick = async () => {
+    if (localStream) {
+      stopTransmission();
+      return;
+    }
+
     const [width, height] = document.getElementById('res').value.split('x').map(Number);
     const frameRate = Number(document.getElementById('fps').value);
     
-    localStream = await navigator.mediaDevices.getDisplayMedia({
-      video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate } },
-      audio: true
-    });
-    
-    document.getElementById('video').srcObject = localStream;
+    try {
+      localStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate } },
+        audio: true
+      });
+      
+      videoElement.srcObject = localStream;
+      startBtn.textContent = 'Encerrar';
+      startBtn.style.background = '#ef4444';
+      
+      localStream.getVideoTracks()[0].onended = stopTransmission;
+
+      Object.keys(peer.connections).forEach(peerId => {
+        activeCalls.push(peer.call(peerId, localStream));
+      });
+    } catch (err) {}
   };
 } else {
   peer.on('call', (call) => {
     call.answer();
     call.on('stream', (remoteStream) => {
-      document.getElementById('video').srcObject = remoteStream;
+      videoElement.srcObject = remoteStream;
     });
   });
 }
