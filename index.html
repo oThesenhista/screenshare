@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>P2P Screen Share</title>
+<title>Screen Share</title>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   body { margin: 0; font-family: system-ui; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); }
-  select, button, input { padding: 8px 12px; border-radius: 4px; border: none; background: #334155; color: white; }
+  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); align-items: center; }
+  select, button, input { padding: 8px 12px; border-radius: 4px; border: none; background: #334155; color: white; font-size: 14px; }
   button { background: #3b82f6; cursor: pointer; font-weight: bold; transition: background 0.2s; }
   button:hover { filter: brightness(0.9); }
   input { cursor: pointer; }
+  #switch { display: none; background: #10b981; }
   video { width: 100vw; height: 100vh; object-fit: contain; background: black; }
 </style>
 </head>
@@ -28,8 +29,14 @@
     <option value="30">30 FPS</option>
     <option value="15">15 FPS</option>
   </select>
+  <select id="bitrate">
+    <option value="8000">8000 kbps</option>
+    <option value="5000">5000 kbps</option>
+    <option value="2500">2500 kbps</option>
+  </select>
   <button id="start">Transmitir</button>
-  <input type="text" id="link" readonly style="width: 300px;" title="Clique para copiar">
+  <button id="switch">Trocar Janela</button>
+  <input type="text" id="link" readonly style="width: 250px;" title="Clique para copiar">
 </div>
 
 <video id="video" autoplay playsinline controls></video>
@@ -43,8 +50,10 @@ let activeCalls = [];
 
 const peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
 const startBtn = document.getElementById('start');
+const switchBtn = document.getElementById('switch');
 const linkInput = document.getElementById('link');
 const videoElement = document.getElementById('video');
+const bitrateSelect = document.getElementById('bitrate');
 
 if (!isHost) document.getElementById('hostControls').style.display = 'none';
 
@@ -58,6 +67,14 @@ peer.on('open', (id) => {
   else peer.connect(hostId);
 });
 
+const applyBitrate = async (sender, kbps) => {
+  if (!sender) return;
+  const params = sender.getParameters();
+  if (!params.encodings) params.encodings = [{}];
+  params.encodings[0].maxBitrate = kbps * 1000;
+  try { await sender.setParameters(params); } catch (e) {}
+};
+
 if (isHost) {
   const stopTransmission = () => {
     if (localStream) {
@@ -69,38 +86,72 @@ if (isHost) {
     videoElement.srcObject = null;
     startBtn.textContent = 'Transmitir';
     startBtn.style.background = '#3b82f6';
+    switchBtn.style.display = 'none';
   };
 
-  peer.on('connection', (conn) => {
-    if (localStream) activeCalls.push(peer.call(conn.peer, localStream));
-  });
-
-  startBtn.onclick = async () => {
-    if (localStream) {
-      stopTransmission();
-      return;
-    }
-
+  const startStream = async (replace = false) => {
     const [width, height] = document.getElementById('res').value.split('x').map(Number);
     const frameRate = Number(document.getElementById('fps').value);
     
     try {
-      localStream = await navigator.mediaDevices.getDisplayMedia({
+      const newStream = await navigator.mediaDevices.getDisplayMedia({
         video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate } },
         audio: true
       });
       
+      newStream.getVideoTracks()[0].contentHint = 'motion';
+      newStream.getVideoTracks()[0].onended = stopTransmission;
+      
+      if (replace && localStream) {
+        const newVideoTrack = newStream.getVideoTracks()[0];
+        activeCalls.forEach(call => {
+          const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (sender) sender.replaceTrack(newVideoTrack);
+        });
+        localStream.getTracks().forEach(track => track.stop());
+      }
+      
+      localStream = newStream;
       videoElement.srcObject = localStream;
       startBtn.textContent = 'Encerrar';
       startBtn.style.background = '#ef4444';
+      switchBtn.style.display = 'block';
       
-      localStream.getVideoTracks()[0].onended = stopTransmission;
-
-      Object.keys(peer.connections).forEach(peerId => {
-        activeCalls.push(peer.call(peerId, localStream));
-      });
+      if (!replace) {
+        Object.keys(peer.connections).forEach(peerId => {
+          const call = peer.call(peerId, localStream);
+          activeCalls.push(call);
+          setTimeout(() => {
+            const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+            applyBitrate(sender, Number(bitrateSelect.value));
+          }, 1500);
+        });
+      }
     } catch (err) {}
   };
+
+  peer.on('connection', (conn) => {
+    if (localStream) {
+      const call = peer.call(conn.peer, localStream);
+      activeCalls.push(call);
+      setTimeout(() => {
+        const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+        applyBitrate(sender, Number(bitrateSelect.value));
+      }, 1500);
+    }
+  });
+
+  startBtn.onclick = () => localStream ? stopTransmission() : startStream(false);
+  switchBtn.onclick = () => startStream(true);
+  
+  bitrateSelect.onchange = () => {
+    const kbps = Number(bitrateSelect.value);
+    activeCalls.forEach(call => {
+      const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+      applyBitrate(sender, kbps);
+    });
+  };
+
 } else {
   peer.on('call', (call) => {
     call.answer();
