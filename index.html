@@ -3,73 +3,94 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>P2P Screen Share Pro</title>
+<title>P2P Screen Share Elite</title>
 <meta property="og:title" content="🔴 Transmissão de Tela P2P">
-<meta property="og:description" content="Assista à minha transmissão de tela ao vivo, sem delay e em alta qualidade. Clique para abrir o player.">
+<meta property="og:description" content="Assista à minha transmissão de tela ao vivo.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#3b82f6">
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
-  body { margin: 0; font-family: system-ui; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); align-items: center; }
+  body { margin: 0; font-family: system-ui; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; transition: cursor 0.3s; }
+  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); align-items: center; transition: opacity 0.3s; }
+  .hidden { opacity: 0; pointer-events: none; }
+  body.hide-cursor { cursor: none; }
   select, button, input { padding: 8px 12px; border-radius: 4px; border: none; background: #334155; color: white; font-size: 14px; }
   button { background: #3b82f6; cursor: pointer; font-weight: bold; transition: background 0.2s; }
   button:hover { filter: brightness(0.9); }
-  input { cursor: pointer; }
-  #switch { display: none; background: #10b981; }
+  input { cursor: pointer; text-align: center; }
+  #switch, #pipBtn { display: none; background: #10b981; }
+  .badge { background: #ef4444; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; display: none; }
   video { width: 100vw; height: 100vh; object-fit: contain; background: black; }
 </style>
 </head>
 <body>
 
-<div class="controls" id="hostControls">
-  <select id="res">
-    <option value="1920x1080">1080p</option>
-    <option value="1280x720">720p</option>
-    <option value="854x480">480p</option>
-  </select>
-  <select id="fps">
-    <option value="60">60 FPS</option>
-    <option value="30">30 FPS</option>
-    <option value="15">15 FPS</option>
-  </select>
-  <select id="bitrate">
-    <option value="8000">8000 kbps</option>
-    <option value="5000">5000 kbps</option>
-    <option value="2500">2500 kbps</option>
-  </select>
-  <button id="start">Transmitir</button>
-  <button id="switch">Trocar Janela</button>
-  <input type="text" id="link" readonly style="width: 250px;" title="Clique para copiar">
+<div class="controls" id="uiPanel">
+  <div id="hostControls" style="display:flex; gap:10px; align-items:center;">
+    <select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option><option value="854x480">480p</option></select>
+    <select id="fps"><option value="60">60 FPS</option><option value="30">30 FPS</option><option value="15">15 FPS</option></select>
+    <select id="bitrate"><option value="8000">8000 kbps</option><option value="5000">5000 kbps</option><option value="2500">2500 kbps</option></select>
+    <button id="start">Transmitir</button>
+    <button id="switch">Trocar Janela</button>
+    <input type="text" id="link" readonly style="width: 220px;" value="Gerando link...">
+    <span class="badge" id="viewers">👁 0</span>
+  </div>
+  <button id="pipBtn">Picture-in-Picture</button>
 </div>
 
-<video id="video" autoplay playsinline controls></video>
+<video id="video" autoplay playsinline></video>
 
 <script>
 const urlParams = new URLSearchParams(location.search);
 const hostId = urlParams.get('host');
 const isHost = !hostId;
 let localStream = null;
-let activeCalls = [];
+let activeCalls = new Map();
+let hideTimeout;
 
 const peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+const uiPanel = document.getElementById('uiPanel');
 const startBtn = document.getElementById('start');
 const switchBtn = document.getElementById('switch');
+const pipBtn = document.getElementById('pipBtn');
 const linkInput = document.getElementById('link');
 const videoElement = document.getElementById('video');
+const viewersBadge = document.getElementById('viewers');
 const bitrateSelect = document.getElementById('bitrate');
 
-if (!isHost) document.getElementById('hostControls').style.display = 'none';
+const resetTimer = () => {
+  uiPanel.classList.remove('hidden');
+  document.body.classList.remove('hide-cursor');
+  clearTimeout(hideTimeout);
+  hideTimeout = setTimeout(() => {
+    uiPanel.classList.add('hidden');
+    document.body.classList.add('hide-cursor');
+  }, 3000);
+};
+window.addEventListener('mousemove', resetTimer);
+
+if (!isHost) {
+  document.getElementById('hostControls').style.display = 'none';
+  videoElement.controls = true;
+}
 
 linkInput.onclick = async () => {
   linkInput.select();
   await navigator.clipboard.writeText(linkInput.value);
+  const original = linkInput.value;
+  linkInput.value = "Copiado!";
+  setTimeout(() => linkInput.value = original, 1500);
 };
 
 peer.on('open', (id) => {
   if (isHost) linkInput.value = `${location.origin}${location.pathname}?host=${id}`;
   else peer.connect(hostId);
 });
+
+const updateViewers = () => {
+  viewersBadge.textContent = `👁 ${activeCalls.size}`;
+  viewersBadge.style.display = activeCalls.size > 0 ? 'block' : 'none';
+};
 
 const applyBitrate = async (sender, kbps) => {
   if (!sender) return;
@@ -82,15 +103,16 @@ const applyBitrate = async (sender, kbps) => {
 if (isHost) {
   const stopTransmission = () => {
     if (localStream) {
-      localStream.getTracks().forEach(track => track.stop());
+      localStream.getTracks().forEach(t => t.stop());
       localStream = null;
     }
     activeCalls.forEach(call => call.close());
-    activeCalls = [];
+    activeCalls.clear();
     videoElement.srcObject = null;
     startBtn.textContent = 'Transmitir';
     startBtn.style.background = '#3b82f6';
     switchBtn.style.display = 'none';
+    updateViewers();
   };
 
   const startStream = async (replace = false) => {
@@ -109,10 +131,10 @@ if (isHost) {
       if (replace && localStream) {
         const newVideoTrack = newStream.getVideoTracks()[0];
         activeCalls.forEach(call => {
-          const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+          const sender = call.peerConnection.getSenders().find(s => s.track?.kind === 'video');
           if (sender) sender.replaceTrack(newVideoTrack);
         });
-        localStream.getTracks().forEach(track => track.stop());
+        localStream.getTracks().forEach(t => t.stop());
       }
       
       localStream = newStream;
@@ -122,37 +144,42 @@ if (isHost) {
       switchBtn.style.display = 'block';
       
       if (!replace) {
-        Object.keys(peer.connections).forEach(peerId => {
-          const call = peer.call(peerId, localStream);
-          activeCalls.push(call);
-          setTimeout(() => {
-            const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-            applyBitrate(sender, Number(bitrateSelect.value));
-          }, 1500);
-        });
+        Object.keys(peer.connections).forEach(peerId => handleNewConnection(peerId));
       }
     } catch (err) {}
   };
 
+  const handleNewConnection = (peerId) => {
+    if (!localStream) return;
+    const call = peer.call(peerId, localStream);
+    activeCalls.set(peerId, call);
+    updateViewers();
+    
+    call.on('close', () => {
+      activeCalls.delete(peerId);
+      updateViewers();
+    });
+    
+    setTimeout(() => {
+      const sender = call.peerConnection.getSenders().find(s => s.track?.kind === 'video');
+      applyBitrate(sender, Number(bitrateSelect.value));
+    }, 1500);
+  };
+
   peer.on('connection', (conn) => {
-    if (localStream) {
-      const call = peer.call(conn.peer, localStream);
-      activeCalls.push(call);
-      setTimeout(() => {
-        const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-        applyBitrate(sender, Number(bitrateSelect.value));
-      }, 1500);
-    }
+    conn.on('close', () => {
+      activeCalls.delete(conn.peer);
+      updateViewers();
+    });
+    if (localStream) handleNewConnection(conn.peer);
   });
 
   startBtn.onclick = () => localStream ? stopTransmission() : startStream(false);
   switchBtn.onclick = () => startStream(true);
-  
   bitrateSelect.onchange = () => {
-    const kbps = Number(bitrateSelect.value);
     activeCalls.forEach(call => {
-      const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-      applyBitrate(sender, kbps);
+      const sender = call.peerConnection.getSenders().find(s => s.track?.kind === 'video');
+      applyBitrate(sender, Number(bitrateSelect.value));
     });
   };
 
@@ -161,8 +188,14 @@ if (isHost) {
     call.answer();
     call.on('stream', (remoteStream) => {
       videoElement.srcObject = remoteStream;
+      if (document.pictureInPictureEnabled) pipBtn.style.display = 'block';
     });
   });
+  
+  pipBtn.onclick = async () => {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else await videoElement.requestPictureInPicture();
+  };
 }
 </script>
 </body>
