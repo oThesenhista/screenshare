@@ -137,7 +137,11 @@ if (isHost) {
     try {
       const newStream = await navigator.mediaDevices.getDisplayMedia({
         video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate } },
-        audio: { echoCancellation: true, noiseSuppression: true }
+        audio: { 
+          autoGainControl: false, 
+          echoCancellation: false, 
+          noiseSuppression: false 
+        }
       });
       
       newStream.getVideoTracks()[0].contentHint = 'motion';
