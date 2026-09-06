@@ -11,9 +11,12 @@
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   body { margin: 0; font-family: system-ui; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; transition: cursor 0.3s; }
-  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); align-items: center; transition: opacity 0.3s; }
+  .auto-hide { transition: opacity 0.3s; }
   .hidden { opacity: 0; pointer-events: none; }
   body.hide-cursor { cursor: none; }
+  #homeBtn { position: absolute; top: 15px; left: 15px; background: rgba(15, 23, 42, 0.85); padding: 12px; border-radius: 8px; z-index: 10; text-decoration: none; font-size: 20px; backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; transition: filter 0.2s; }
+  #homeBtn:hover { filter: brightness(1.2); }
+  .controls { position: absolute; top: 15px; background: rgba(15, 23, 42, 0.85); padding: 15px; border-radius: 8px; z-index: 10; display: flex; gap: 10px; flex-wrap: wrap; backdrop-filter: blur(5px); align-items: center; }
   select, button, input { padding: 8px 12px; border-radius: 4px; border: none; background: #334155; color: white; font-size: 14px; }
   button { background: #3b82f6; cursor: pointer; font-weight: bold; transition: background 0.2s; }
   button:hover { filter: brightness(0.9); }
@@ -21,11 +24,15 @@
   #switch, #pipBtn { display: none; background: #10b981; }
   .badge { background: #ef4444; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; display: none; }
   video { width: 100vw; height: 100vh; object-fit: contain; background: black; }
+  #playOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; display: none; justify-content: center; align-items: center; cursor: pointer; flex-direction: column; gap: 15px; }
+  #playOverlay div { background: #3b82f6; padding: 15px 30px; border-radius: 8px; font-size: 20px; font-weight: bold; }
 </style>
 </head>
 <body>
 
-<div class="controls" id="uiPanel">
+<a href="?" id="homeBtn" class="auto-hide" title="Nova Transmissão">🏠</a>
+
+<div class="controls auto-hide" id="uiPanel">
   <div id="hostControls" style="display:flex; gap:10px; align-items:center;">
     <select id="res"><option value="1920x1080">1080p</option><option value="1280x720">720p</option><option value="854x480">480p</option></select>
     <select id="fps"><option value="60">60 FPS</option><option value="30">30 FPS</option><option value="15">15 FPS</option></select>
@@ -38,7 +45,11 @@
   <button id="pipBtn">Picture-in-Picture</button>
 </div>
 
-<video id="video" autoplay playsinline></video>
+<div id="playOverlay">
+  <div>▶ Clique para iniciar a transmissão</div>
+</div>
+
+<video id="video" playsinline></video>
 
 <script>
 const urlParams = new URLSearchParams(location.search);
@@ -49,7 +60,7 @@ let activeCalls = new Map();
 let hideTimeout;
 
 const peer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
-const uiPanel = document.getElementById('uiPanel');
+const uiElements = document.querySelectorAll('.auto-hide');
 const startBtn = document.getElementById('start');
 const switchBtn = document.getElementById('switch');
 const pipBtn = document.getElementById('pipBtn');
@@ -57,21 +68,25 @@ const linkInput = document.getElementById('link');
 const videoElement = document.getElementById('video');
 const viewersBadge = document.getElementById('viewers');
 const bitrateSelect = document.getElementById('bitrate');
+const playOverlay = document.getElementById('playOverlay');
 
 const resetTimer = () => {
-  uiPanel.classList.remove('hidden');
+  uiElements.forEach(el => el.classList.remove('hidden'));
   document.body.classList.remove('hide-cursor');
   clearTimeout(hideTimeout);
   hideTimeout = setTimeout(() => {
-    uiPanel.classList.add('hidden');
+    uiElements.forEach(el => el.classList.add('hidden'));
     document.body.classList.add('hide-cursor');
   }, 3000);
 };
 window.addEventListener('mousemove', resetTimer);
 
-if (!isHost) {
+if (isHost) {
+  videoElement.muted = true; 
+} else {
   document.getElementById('hostControls').style.display = 'none';
   videoElement.controls = true;
+  document.getElementById('homeBtn').style.display = 'none';
 }
 
 linkInput.onclick = async () => {
@@ -122,7 +137,7 @@ if (isHost) {
     try {
       const newStream = await navigator.mediaDevices.getDisplayMedia({
         video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: frameRate } },
-        audio: true
+        audio: { echoCancellation: true, noiseSuppression: true }
       });
       
       newStream.getVideoTracks()[0].contentHint = 'motion';
@@ -139,6 +154,7 @@ if (isHost) {
       
       localStream = newStream;
       videoElement.srcObject = localStream;
+      videoElement.play();
       startBtn.textContent = 'Encerrar';
       startBtn.style.background = '#ef4444';
       switchBtn.style.display = 'block';
@@ -184,11 +200,22 @@ if (isHost) {
   };
 
 } else {
+  playOverlay.onclick = () => {
+    videoElement.play();
+    playOverlay.style.display = 'none';
+  };
+
+  videoElement.onplay = () => playOverlay.style.display = 'none';
+
   peer.on('call', (call) => {
     call.answer();
     call.on('stream', (remoteStream) => {
       videoElement.srcObject = remoteStream;
       if (document.pictureInPictureEnabled) pipBtn.style.display = 'block';
+      
+      videoElement.play().catch(() => {
+        playOverlay.style.display = 'flex';
+      });
     });
   });
   
