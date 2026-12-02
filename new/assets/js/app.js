@@ -27,6 +27,31 @@
   });
   video.addEventListener("play", updatePlayButton);
   video.addEventListener("pause", updatePlayButton);
+
+  // Volume is local to this viewer; it does not change the host's outgoing audio.
+  const volumeBtn = $("volumeBtn");
+  const volumeSlider = $("volumeSlider");
+  video.volume = 0.8;
+  function updateVolumeControls() {
+    const muted = video.muted || video.volume === 0;
+    volumeBtn.textContent = muted ? "🔇" : video.volume < 0.5 ? "🔉" : "🔊";
+    volumeBtn.title = muted ? "Ativar áudio" : "Silenciar";
+    volumeBtn.setAttribute("aria-label", volumeBtn.title);
+    volumeSlider.value = muted ? "0" : String(video.volume);
+  }
+  volumeBtn.addEventListener("click", () => {
+    video.muted = !video.muted;
+    if (!video.muted && video.volume === 0) video.volume = 0.8;
+    updateVolumeControls();
+  });
+  volumeSlider.addEventListener("input", () => {
+    video.volume = Number(volumeSlider.value);
+    video.muted = video.volume === 0;
+    updateVolumeControls();
+  });
+  video.addEventListener("volumechange", updateVolumeControls);
+  updateVolumeControls();
+
   $("fullscreenBtn").addEventListener("click", async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();

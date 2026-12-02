@@ -22,7 +22,9 @@
     peer.on("call", call => {
       call.answer();
       call.on("stream", remoteStream => {
-        $("video").srcObject = remoteStream; $("video").muted = false;
+        $("video").srcObject = remoteStream;
+        $("video").muted = false;
+        $("video").volume = 0.8;
         $("video").play().then(() => UI.hideEmpty()).catch(() => {
           $("emptyTitle").textContent = "Clique para reproduzir";
           $("emptyDescription").textContent = "O navegador bloqueou a reprodução automática.";
