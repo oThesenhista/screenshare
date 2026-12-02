@@ -127,10 +127,17 @@
     const fps = Math.min(30, Number($("fps").value));
     try {
       UI.notice("Aguardando você selecionar a tela ou janela…");
-      const captured = await navigator.mediaDevices.getDisplayMedia({
+      const includeAudio = $("includeAudio").checked;
+      const captureOptions = {
         video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: fps, max: fps } },
-        audio: $("includeAudio").checked ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false
-      });
+        // Solicita áudio, mas orienta navegadores compatíveis a capturar somente
+        // o áudio originado na janela escolhida, nunca o áudio geral do desktop.
+        audio: includeAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+        selfBrowserSurface: "exclude",
+        systemAudio: "exclude",
+        windowAudio: includeAudio ? "window" : "exclude"
+      };
+      const captured = await navigator.mediaDevices.getDisplayMedia(captureOptions);
       const videoTrack = captured.getVideoTracks()[0];
       if (!videoTrack) throw new Error("O navegador não retornou uma faixa de vídeo.");
       // Compartilhamento de tela prioriza detalhe/legibilidade de texto, não movimento.
@@ -149,7 +156,15 @@
       $("startBtn").hidden = true; $("stopBtn").hidden = false;
       $("stageResolution").textContent = `${videoTrack.getSettings().width || width}×${videoTrack.getSettings().height || height}`;
       $("stageFps").textContent = `${videoTrack.getSettings().frameRate || fps} FPS`;
-      UI.notice(captured.getAudioTracks().length ? "Tela e áudio capturados. O áudio será enviado aos espectadores." : "Tela capturada. O navegador não disponibilizou áudio nesta seleção.", captured.getAudioTracks().length ? "success" : "");
+      const audioTracks = captured.getAudioTracks();
+      if (audioTracks.length) {
+        const videoSettings = videoTrack.getSettings();
+        const surface = videoSettings.displaySurface || "origem selecionada";
+        UI.notice(`Captura iniciada (${surface}) com faixa de áudio. O navegador foi orientado a priorizar o áudio da janela e excluir o áudio geral do sistema; confirme o resultado no teste.`, "success");
+        console.info("Screen Share — fonte capturada:", { displaySurface: surface, audioTracks: audioTracks.length, audioSettings: audioTracks[0].getSettings?.() || {} });
+      } else {
+        UI.notice("Tela capturada sem áudio. Este navegador/sistema não disponibilizou áudio para a janela escolhida. Tente compartilhar uma aba do Chrome se precisar de áudio.", "");
+      }
       for (const id of dataConnections.keys()) sendToViewer(id);
       UI.notice(`Transmissão ativa. Até ${window.ScreenShareConfig.maxViewers} espectadores; o limite real depende do upload e da rede.`, "success");
       startStats();

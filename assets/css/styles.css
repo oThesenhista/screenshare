@@ -208,3 +208,33 @@ body.viewer-mode .settings-column,
 body.viewer-mode .app-footer {
   display: none !important;
 }
+
+
+/* Buffer de reprodução configurável pelo espectador. */
+.buffer-controls {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  color: #aab9cf;
+  font-size: 10px;
+  white-space: nowrap;
+}
+body.viewer-mode .buffer-controls { display: flex; }
+.buffer-controls select {
+  max-width: 94px;
+  padding: 6px 7px;
+  border: 1px solid #ffffff1c;
+  border-radius: 7px;
+  background: #ffffff0b;
+  color: #e7edf7;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+}
+.buffer-controls select:focus-visible { outline: 2px solid #83b2ff; outline-offset: 2px; }
+.buffer-controls option { background: #111a2b; color: #edf3ff; }
+.buffer-status { display: none; }
+@media (max-width: 560px) {
+  .buffer-controls { gap: 4px; font-size: 9px; }
+  .buffer-controls select { max-width: 82px; padding: 5px 4px; }
+}

@@ -52,6 +52,16 @@
   video.addEventListener("volumechange", updateVolumeControls);
   updateVolumeControls();
 
+  const bufferSelect = $("bufferSelect");
+  const bufferStatus = document.createElement("span");
+  bufferStatus.id = "bufferStatus";
+  bufferStatus.className = "buffer-status";
+  bufferStatus.textContent = "2s";
+  bufferSelect.closest(".buffer-controls").appendChild(bufferStatus);
+  bufferSelect.addEventListener("change", () => {
+    if (window.ScreenShareViewer) window.ScreenShareViewer.setBufferDelay(bufferSelect.value);
+  });
+
   $("fullscreenBtn").addEventListener("click", async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();

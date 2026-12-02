@@ -52,6 +52,16 @@
                   <button class="player-control volume-toggle" id="volumeBtn" type="button" title="Silenciar" aria-label="Silenciar">🔊</button>
                   <input class="volume-slider" id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume do espectador">
                 </div>
+                <label class="buffer-controls" id="bufferControls" title="Aumenta a margem de reprodução para tentar absorver oscilações da rede">
+                  <span>Buffer</span>
+                  <select id="bufferSelect" aria-label="Buffer de reprodução">
+                    <option value="0">Desligado</option>
+                    <option value="1000">1 s</option>
+                    <option value="2000" selected>2 s</option>
+                    <option value="3000">3 s</option>
+                    <option value="4000">4 s (máx.)</option>
+                  </select>
+                </label>
                 <span class="player-control-spacer"></span>
                 <button class="player-control" id="windowedFullscreenBtn" title="Expandir player na página" aria-label="Fullscreen dentro do site">▣</button>
                 <button class="player-control" id="fullscreenBtn" title="Tela cheia do navegador" aria-label="Tela cheia do navegador">⛶</button>
@@ -88,8 +98,8 @@
               <span class="field-hint">O perfil equilibrado consome cerca de 2,8 Mbps de upload por espectador (até ~28 Mbps para 10, sem contar overhead).</span>
             </div>
             <div class="field-group">
-              <label class="check-row"><input type="checkbox" id="includeAudio" checked><span>Solicitar áudio da tela/aba</span></label>
-              <span class="field-hint">No seletor do navegador, marque “Compartilhar áudio” quando disponível. Áudio de abas, tela inteira e janelas depende do navegador e do sistema operacional.</span>
+              <label class="check-row"><input type="checkbox" id="includeAudio" checked><span>Capturar áudio da janela selecionada</span></label>
+              <span class="field-hint">Em navegadores compatíveis (Chrome 141+), o site solicita áudio somente da janela escolhida e exclui o áudio geral do desktop. O navegador/sistema ainda pode ignorar essa preferência. Se não houver áudio disponível, tente compartilhar uma aba.</span>
             </div>
             <div class="field-group">
               <label class="check-row"><input type="checkbox" id="autoQuality" checked><span>Adaptar qualidade automaticamente</span></label>

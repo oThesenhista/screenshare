@@ -39,3 +39,11 @@
 - O encoder recebe preferência `maintain-resolution`, quando suportada, para tentar preservar resolução e reduzir FPS antes de reduzir a imagem.
 - A adaptação automática usa perda de pacotes recente por intervalo e reduz o bitrate em degraus, com intervalo mínimo entre alterações.
 - A qualidade efetiva depende do navegador, codec, upload do apresentador, rede de cada espectador e suporte do navegador às preferências WebRTC.
+
+
+## Buffer de reprodução do espectador
+- O espectador pode escolher buffer nativo desligado, 1, 2, 3 ou 4 segundos no próprio player. O padrão é 2 segundos.
+- O recurso configura `RTCRtpReceiver.jitterBufferTarget` no receiver de áudio e vídeo para influenciar a margem de reprodução e reduzir interrupções causadas por jitter. O navegador mantém a sincronização A/V.
+- O valor é uma preferência para o jitter buffer, não um atraso fixo garantido e não recupera pacotes perdidos por falta de banda. A aplicação efetiva depende do navegador.
+- O padrão WebRTC limita esse alvo a 4000 ms; por isso, a opção máxima é 4 segundos, não 5. Navegadores sem suporte mantêm o buffer automático padrão.
+- A configuração é local e independente para cada espectador; não altera a transmissão do apresentador nem os demais espectadores.
