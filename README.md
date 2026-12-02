@@ -47,3 +47,11 @@
 - O valor é uma preferência para o jitter buffer, não um atraso fixo garantido e não recupera pacotes perdidos por falta de banda. A aplicação efetiva depende do navegador.
 - O padrão WebRTC limita esse alvo a 4000 ms; por isso, a opção máxima é 4 segundos, não 5. Navegadores sem suporte mantêm o buffer automático padrão.
 - A configuração é local e independente para cada espectador; não altera a transmissão do apresentador nem os demais espectadores.
+
+
+## Preview de compartilhamento no Discord
+- O `index.html` inclui metadados Open Graph e Twitter Card renderizados diretamente no HTML, para que o Discordbot consiga lê-los sem executar JavaScript.
+- A imagem social está em `assets/images/screenshare-discord-preview.png` (1200×630) e é servida publicamente pelo GitHub Pages.
+- Também foi incluído um payload `discord:component-embed` estático, conforme a documentação de Component Embeds do Discord. Se o cliente/crawler não suportar esse formato, os metadados Open Graph continuam como fallback.
+- O preview é genérico: o GitHub Pages entrega o mesmo HTML para todos os links e não consegue inserir dinamicamente o ID da sala, status ao vivo ou quantidade de espectadores no cartão. O URL original com `?host=ID` continua sendo o link clicável da mensagem e abre a sala correta.
+- Após publicar, teste o endereço no [Discord Embed Debugger](https://discord.com/developers/embeds). O Discord pode manter previews em cache; para testar imediatamente, envie temporariamente o link com um parâmetro extra, por exemplo `?host=ID&preview=2` (o app ignora o parâmetro extra).

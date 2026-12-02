@@ -4,7 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="Compartilhamento de tela P2P em tempo real.">
+  <meta name="description" content="Compartilhamento de tela P2P em tempo real. Abra o link para assistir à transmissão diretamente no navegador.">
+  <meta name="application-name" content="ScreenShare">
+  <link rel="canonical" href="https://othesenhista.github.io/screenshare/">
+
+  <!-- Open Graph: preview padrão para Discord e outros apps de mensagens. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ScreenShare">
+  <meta property="og:title" content="ScreenShare — transmissão de tela ao vivo">
+  <meta property="og:description" content="Compartilhamento de tela P2P em tempo real. Abra o link para assistir à transmissão diretamente no navegador.">
+  <meta property="og:url" content="https://othesenhista.github.io/screenshare/">
+  <meta property="og:image" content="https://othesenhista.github.io/screenshare/assets/images/screenshare-discord-preview.png">
+  <meta property="og:image:secure_url" content="https://othesenhista.github.io/screenshare/assets/images/screenshare-discord-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ScreenShare — compartilhamento de tela P2P em tempo real">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ScreenShare — transmissão de tela ao vivo">
+  <meta name="twitter:description" content="Compartilhamento de tela P2P em tempo real. Abra o link para assistir à transmissão diretamente no navegador.">
+  <meta name="twitter:image" content="https://othesenhista.github.io/screenshare/assets/images/screenshare-discord-preview.png">
+
+  <!-- Discord Component Embed: preview customizado, com fallback Open Graph acima. -->
+  <script id="discord:component-embed" type="application/json">
+  {
+    "component": {
+      "type": 17,
+      "accent_color": 5793266,
+      "components": [
+        {
+          "type": 9,
+          "components": [
+            {
+              "type": 10,
+              "content": "## ScreenShare\n**Transmissão de tela P2P**\nCompartilhamento em tempo real. Abra o link desta mensagem para entrar na sala pelo navegador."
+            }
+          ],
+          "accessory": {
+            "type": 11,
+            "media": {
+              "url": "https://othesenhista.github.io/screenshare/assets/images/screenshare-discord-preview.png"
+            }
+          }
+        }
+      ]
+    }
+  }
+  </script>
+
   <title>ScreenShare — transmissão P2P</title>
   <link rel="stylesheet" href="assets/css/styles.css">
   <!-- Biblioteca local: coloque peerjs.min.js em /vendor (instruções em vendor/README.md). -->
