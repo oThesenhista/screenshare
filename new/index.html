@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Compartilhamento de tela P2P em tempo real.">
+  <title>ScreenShare — transmissão P2P</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <!-- Biblioteca local: coloque peerjs.min.js em /vendor (instruções em vendor/README.md). -->
+  <script defer src="vendor/peerjs.min.js"></script>
+  <script defer src="assets/js/config.js"></script>
+  <script defer src="assets/js/ui.js"></script>
+  <script defer src="assets/js/rtc.js"></script>
+  <script defer src="assets/js/host.js"></script>
+  <script defer src="assets/js/viewer.js"></script>
+  <script defer src="assets/js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div><div class="eyebrow">ESPAÇO DE TRANSMISSÃO</div><h1 id="pageTitle">Sua transmissão</h1></div>
+        </div>
+        <div class="topbar-right">
+          <span class="status-pill" id="connectionStatus"><i></i><span>Inicializando</span></span>
+          <span class="mode-tag" id="modeTag">APRESENTADOR</span>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <section class="content-column">
+          <div class="preview-card">
+            <div class="preview-header">
+              <div><div class="section-kicker">VISUALIZAÇÃO</div><h2 id="previewTitle">Prévia da tela</h2></div>
+              <div class="live-indicator" id="liveIndicator"><span></span> AO VIVO</div>
+            </div>
+            <div class="video-stage" id="videoStage">
+              <video id="video" playsinline autoplay></video>
+              <div class="empty-state" id="emptyState">
+                <div class="empty-icon">▣</div>
+                <strong id="emptyTitle">Sua tela aparecerá aqui</strong>
+                <p id="emptyDescription">Configure a transmissão e clique em “Iniciar transmissão”.</p>
+              </div>
+              <div class="stage-overlay" id="stageOverlay">
+                <span id="stageResolution">—</span><span id="stageFps">— FPS</span>
+              </div>
+              <div class="player-controls" id="playerControls" aria-label="Controles do player">
+                <button class="player-control" id="playPauseBtn" title="Pausar" aria-label="Pausar reprodução">Ⅱ</button>
+                <span class="player-control-spacer"></span>
+                <button class="player-control" id="windowedFullscreenBtn" title="Expandir player na página" aria-label="Fullscreen dentro do site">▣</button>
+                <button class="player-control" id="fullscreenBtn" title="Tela cheia do navegador" aria-label="Tela cheia do navegador">⛶</button>
+                <button class="player-control" id="pipBtn" title="Picture-in-Picture" aria-label="Picture-in-Picture" hidden>◩</button>
+              </div>
+            </div>
+            <div class="preview-footer">
+              <div class="preview-meta"><span class="meta-dot"></span><span id="previewState">Aguardando início</span></div>
+              <span class="player-hint">Controles disponíveis durante a transmissão</span>
+            </div>
+            <div class="share-inline" id="connectionPanel">
+              <div class="share-inline-label"><span class="share-link-icon">↗</span><span>Link para assistir</span></div>
+              <div class="share-row"><input id="shareLink" type="text" readonly placeholder="Aguardando conexão"><button class="share-copy-btn" id="copyLink" disabled title="Copiar link" aria-label="Copiar link">⧉</button></div>
+              <div class="share-foot"><span id="peerIdLabel">ID da sala: aguardando conexão</span><span id="viewerCount">0 espectadores</span></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="settings-column" id="settingsColumn">
+          <div class="panel-card settings-card" id="hostSettings">
+            <div class="card-heading"><div><div class="section-kicker">CONTROLES</div><h2>Configurações</h2></div><span class="gear">⚙</span></div>
+            <div class="field-group">
+              <label for="resolution">Resolução desejada</label>
+              <select id="resolution"><option value="1280x720" selected>720p — HD (máximo)</option><option value="854x480">480p — SD</option></select>
+            </div>
+            <div class="field-group">
+              <label for="fps">Taxa de quadros</label>
+              <select id="fps"><option value="30" selected>30 FPS (máximo)</option><option value="15">15 FPS</option></select>
+              <span class="field-hint">O FPS efetivo depende da captura, do navegador e da conexão.</span>
+            </div>
+            <div class="field-group">
+              <label for="bitrate">Limite de envio</label>
+              <select id="bitrate"><option value="3500">3,5 Mbps — Maior nitidez</option><option value="2800" selected>2,8 Mbps — Equilibrada (recomendado)</option><option value="2000">2 Mbps — Mais espectadores</option><option value="1200">1,2 Mbps — Conexão limitada</option></select>
+              <span class="field-hint">O perfil equilibrado consome cerca de 2,8 Mbps de upload por espectador (até ~28 Mbps para 10, sem contar overhead).</span>
+            </div>
+            <div class="field-group">
+              <label class="check-row"><input type="checkbox" id="includeAudio" checked><span>Solicitar áudio da tela/aba</span></label>
+              <span class="field-hint">No seletor do navegador, marque “Compartilhar áudio” quando disponível. Áudio de abas, tela inteira e janelas depende do navegador e do sistema operacional.</span>
+            </div>
+            <div class="field-group">
+              <label class="check-row"><input type="checkbox" id="autoQuality" checked><span>Adaptar qualidade automaticamente</span></label>
+              <span class="field-hint">Reduz o bitrate gradualmente quando detecta perda de pacotes, tentando preservar a resolução da tela.</span>
+            </div>
+            <button class="primary-btn start-btn" id="startBtn" disabled><span>▶</span> Iniciar transmissão</button>
+            <button class="secondary-btn stop-btn" id="stopBtn" hidden>■ Encerrar transmissão</button>
+            <div class="notice" id="hostNotice">Conectando ao serviço de sinalização…</div>
+          </div>
+
+          <div class="panel-card stats-card" id="statsPanel">
+            <div class="card-heading"><div><div class="section-kicker">EM TEMPO REAL</div><h2>Desempenho</h2></div><span class="pulse-dot"></span></div>
+            <div class="stats-grid">
+              <div class="stat"><span>FPS enviado</span><strong id="statFps">—</strong></div>
+              <div class="stat"><span>Bitrate</span><strong id="statBitrate">—</strong></div>
+              <div class="stat"><span>Resolução</span><strong id="statResolution">—</strong></div>
+              <div class="stat"><span>RTT estimado</span><strong id="statRtt">—</strong></div>
+              <div class="stat"><span>Perda de pacotes</span><strong id="statLoss">—</strong></div>
+              <div class="stat"><span>Conexões</span><strong id="statConnections">0</strong></div>
+            </div>
+            <p class="stats-foot" id="statsFoot">As métricas aparecem durante uma transmissão ativa.</p>
+          </div>
+        </aside>
+      </section>
+      <footer class="app-footer"><span>ScreenShare P2P</span><span>O site hospeda a interface; o vídeo não passa pelo GitHub Pages.</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
