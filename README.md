@@ -37,7 +37,9 @@
 - A captura limita a imagem a 1280×720 e 30 FPS, quando o navegador respeita as constraints.
 - A faixa de vídeo usa `contentHint = "detail"` para priorizar legibilidade de texto e interfaces.
 - O encoder recebe preferência `maintain-resolution`, quando suportada, para tentar preservar resolução e reduzir FPS antes de reduzir a imagem.
-- A adaptação automática usa perda de pacotes recente por intervalo e reduz o bitrate em degraus, com intervalo mínimo entre alterações.
+- A adaptação automática avalia perda de pacotes e RTT de cada espectador separadamente; reduz o bitrate em degraus após sinais repetidos de degradação e recupera gradualmente quando a conexão melhora. Uma conexão ruim não reduz diretamente a qualidade dos demais espectadores.
+- O host tenta restabelecer uma chamada de mídia interrompida até três vezes quando o canal de controle com o espectador continua ativo. Estados ICE/WebRTC com falha são monitorados; estados desconectados recebem uma pequena janela de tolerância antes da recuperação.
+- O espectador recebe uma mensagem explícita quando a sala está cheia. As estatísticas descartam amostras quando os contadores WebRTC reiniciam e exibem jitter médio quando disponível.
 - A qualidade efetiva depende do navegador, codec, upload do apresentador, rede de cada espectador e suporte do navegador às preferências WebRTC.
 
 

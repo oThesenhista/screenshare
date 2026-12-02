@@ -233,7 +233,7 @@ body.viewer-mode .buffer-controls { display: flex; }
 }
 .buffer-controls select:focus-visible { outline: 2px solid #83b2ff; outline-offset: 2px; }
 .buffer-controls option { background: #111a2b; color: #edf3ff; }
-.buffer-status { display: none; }
+.buffer-status { display: inline-flex; align-items: center; color: #aebbd0; font-size: 10px; white-space: nowrap; }
 @media (max-width: 560px) {
   .buffer-controls { gap: 4px; font-size: 9px; }
   .buffer-controls select { max-width: 82px; padding: 5px 4px; }
