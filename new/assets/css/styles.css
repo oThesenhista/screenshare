@@ -34,23 +34,6 @@
 @media(max-width:1100px){.workspace{grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr)}}
 @media(max-width:820px){.workspace{grid-template-columns:1fr}}
 
-body.viewer-mode{overflow:hidden;background:#000}
-body.viewer-mode .main-content{min-height:100vh;padding:0}
-body.viewer-mode .topbar,
-body.viewer-mode .preview-header,
-body.viewer-mode .preview-footer,
-body.viewer-mode .share-inline,
-body.viewer-mode .settings-column,
-body.viewer-mode .app-footer{display:none!important}
-body.viewer-mode .workspace{display:block;padding:0;margin:0;min-height:100vh}
-body.viewer-mode .content-column{display:block;min-height:100vh}
-body.viewer-mode .preview-card{padding:0;margin:0;border:0;border-radius:0;background:#000;box-shadow:none;min-height:100vh}
-body.viewer-mode .video-stage{width:100%;height:100vh;min-height:100vh;max-height:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:#000}
-body.viewer-mode .video-stage video{width:100%;height:100%;object-fit:contain}
-body.viewer-mode .video-stage .player-controls{left:14px;right:14px;bottom:14px}
-body.viewer-mode .video-stage.windowed-fullscreen{inset:0;border:0;border-radius:0}
-
-
 /* Volume local do espectador e player limitado a aproximadamente 720p. */
 .volume-controls{display:none;align-items:center;gap:7px;padding-right:5px}
 body.viewer-mode .volume-controls{display:flex}
@@ -58,16 +41,170 @@ body.viewer-mode .volume-controls{display:flex}
 .volume-toggle{font-size:15px}
 @media(max-width:520px){.volume-slider{width:64px}.player-controls{gap:4px;padding:6px}}
 
-/* No modo espectador, o player não ocupa a tela inteira por padrão. */
-body.viewer-mode{min-height:100vh;overflow:auto;background:#070b13;display:flex;align-items:center;justify-content:center;padding:24px}
-body.viewer-mode .app-shell{width:100%;min-height:0;display:flex;justify-content:center;align-items:center}
-body.viewer-mode .main-content{width:100%;min-height:0;padding:0;display:block}
-body.viewer-mode .workspace{width:100%;min-height:0;display:flex;justify-content:center;align-items:center;padding:0;margin:0}
-body.viewer-mode .content-column{width:min(100%,1280px);min-height:0;display:block}
-body.viewer-mode .preview-card{width:100%;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-body.viewer-mode .video-stage{width:min(100%,1280px);height:auto;min-height:0;max-height:calc(100vh - 48px);aspect-ratio:16/9;margin:0 auto;border:1px solid #202b3c;border-radius:10px;background:#000;box-shadow:0 18px 60px #0008}
-body.viewer-mode .video-stage video{width:100%;height:100%;object-fit:contain}
-body.viewer-mode .video-stage .player-controls{left:12px;right:12px;bottom:12px}
-body.viewer-mode .video-stage.windowed-fullscreen{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:0;z-index:1000}
-body.viewer-mode .video-stage:fullscreen{width:100vw;height:100vh;max-width:none;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
-@media(max-width:700px){body.viewer-mode{padding:12px}body.viewer-mode .video-stage{max-height:calc(100vh - 24px);border-radius:7px}}
+/* Refinamento visual do player e tamanho compacto no modo espectador. */
+body.viewer-mode {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background:
+    radial-gradient(ellipse at 50% 42%, #17243a 0%, #0b111d 48%, #070b12 100%);
+}
+body.viewer-mode .app-shell {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+body.viewer-mode .main-content {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+body.viewer-mode .workspace {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+}
+body.viewer-mode .content-column {
+  width: min(100%, 960px, calc((100vh - 64px) * 1.7778));
+  min-height: 0;
+  display: block;
+}
+body.viewer-mode .preview-card {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.viewer-mode .video-stage {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: calc(100vh - 64px);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #34445c;
+  border-radius: 14px;
+  background: #03060b;
+  box-shadow: 0 24px 70px #0009, 0 2px 10px #0005;
+}
+body.viewer-mode .video-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Controles discretos em uma barra única, com contraste suave. */
+.player-controls {
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #101a2ac9, #080e19ed);
+  box-shadow: 0 8px 28px #0006;
+  backdrop-filter: blur(16px) saturate(125%);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+}
+.player-control {
+  width: 36px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: #ffffff0b;
+  color: #e7edf7;
+  font-size: 16px;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.player-control:hover {
+  background: #ffffff18;
+  border-color: #ffffff24;
+  transform: translateY(-1px);
+}
+.player-control:focus-visible,
+.volume-slider:focus-visible {
+  outline: 2px solid #83b2ff;
+  outline-offset: 2px;
+}
+.volume-controls {
+  gap: 8px;
+  padding: 0 5px 0 0;
+}
+.volume-slider {
+  width: 92px;
+  accent-color: #9bbfff;
+}
+.volume-toggle {
+  background: transparent;
+}
+.player-control-spacer { flex: 1; }
+
+/* Fullscreen só expande quando solicitado explicitamente. */
+body.viewer-mode .video-stage.windowed-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  z-index: 1000;
+}
+body.viewer-mode .video-stage:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+body.viewer-mode .video-stage.windowed-fullscreen .player-controls,
+body.viewer-mode .video-stage:fullscreen .player-controls {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (max-width: 700px) {
+  body.viewer-mode { padding: 16px; }
+  body.viewer-mode .content-column {
+    width: min(100%, 960px, calc((100vh - 32px) * 1.7778));
+  }
+  body.viewer-mode .video-stage { border-radius: 10px; }
+  .player-controls { left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; gap: 5px; }
+  .player-control { width: 32px; height: 30px; }
+  .volume-slider { width: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-controls, .player-control { transition: none; }
+}
+body.viewer-mode .topbar,
+body.viewer-mode .preview-header,
+body.viewer-mode .preview-footer,
+body.viewer-mode .share-inline,
+body.viewer-mode .settings-column,
+body.viewer-mode .app-footer {
+  display: none !important;
+}
